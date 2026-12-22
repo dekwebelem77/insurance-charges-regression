@@ -1,7 +1,10 @@
 # STAT 214 Final Project - Hunter College, Fall 2026
 # Does BMI and whether you are a smoker or not affect medical cost charges?
 
-library(tidyverse)
+library(dplyr)
+library(ggplot2)
+
+dir.create("figures", showWarnings = FALSE)
 
 # Data: Medical Cost Personal Datasets (Kaggle). Put insurance.csv in the same folder.
 DARF <- read.csv("insurance.csv")
@@ -30,35 +33,47 @@ DARF %>% group_by(smoker, children) %>% summarise(mean(charges))
 # Plots ----
 
 # How charges are spread out (right skewed)
-ggplot(DARF, aes(charges)) +
-  geom_histogram() +
+spread_chart <- ggplot(DARF, aes(charges)) +
+  geom_histogram(bins = 30) +
   labs(title = "Distribution of Charges", x = "Charges ($)", y = "Count")
+spread_chart
+ggsave("figures/charges_histogram.png", spread_chart, width = 7, height = 4.5)
 
 # BMI vs charges, colored by smoker (the main plot)
-ggplot(DARF, aes(bmi, charges, colour = smoker)) +
+bmi_plot <- ggplot(DARF, aes(bmi, charges, colour = smoker)) +
   geom_point() +
   labs(title = "BMI vs Charges", x = "BMI", y = "Charges ($)", colour = "Smoker")
+bmi_plot
+ggsave("figures/bmi_vs_charges.png", bmi_plot, width = 7, height = 4.5)
 # smokers' charges climb with BMI, non-smokers' stay flat -> interaction
 
 # Age vs charges, colored by smoker
-ggplot(DARF, aes(age, charges, colour = smoker)) +
+age_plot <- ggplot(DARF, aes(age, charges, colour = smoker)) +
   geom_point() +
   labs(title = "Age vs Charges", x = "Age", y = "Charges ($)", colour = "Smoker")
+age_plot
+ggsave("figures/age_vs_charges.png", age_plot, width = 7, height = 4.5)
 
 # Children vs charges
-ggplot(DARF, aes(factor(children), charges, colour = smoker)) +
+child_plot <- ggplot(DARF, aes(factor(children), charges, colour = smoker)) +
   geom_boxplot() +
   labs(title = "Number of Children vs Charges", x = "Number of Children", y = "Charges ($)", colour = "Smoker")
+child_plot
+ggsave("figures/children_vs_charges.png", child_plot, width = 7, height = 4.5)
 
 # BMI by sex
-ggplot(DARF, aes(x = sex, y = bmi, colour = smoker)) +
+sex_bmi_plot <- ggplot(DARF, aes(x = sex, y = bmi, colour = smoker)) +
   geom_boxplot() +
   labs(title = "BMI by Sex", x = "Sex", y = "BMI", colour = "Smoker")
+sex_bmi_plot
+ggsave("figures/bmi_by_sex.png", sex_bmi_plot, width = 6, height = 4.5)
 
 # Smoking rate by sex
-ggplot(DARF, aes(x = sex, fill = smoker)) +
+smoker_sex_plot <- ggplot(DARF, aes(x = sex, fill = smoker)) +
   geom_bar(position = "fill") +
   labs(title = "Smokers by Sex", x = "Sex", y = "Proportion", fill = "Smoker")
+smoker_sex_plot
+ggsave("figures/smokers_by_sex.png", smoker_sex_plot, width = 6, height = 4.5)
 
 
 # Correlations ----
@@ -116,6 +131,17 @@ AIC(basic_model, interaction_mdel, thd_mdel, frth_model, ffth_model, sxth_model)
 
 # Checking the final model ----
 plot(interaction_mdel)
+
+# save the diagnostic plots
+png("figures/residuals_vs_fitted.png", width = 900, height = 600)
+plot(interaction_mdel, which = 1)
+dev.off()
+png("figures/qq_plot.png", width = 900, height = 600)
+plot(interaction_mdel, which = 2)
+dev.off()
+png("figures/residuals_vs_leverage.png", width = 900, height = 600)
+plot(interaction_mdel, which = 5)
+dev.off()
 confint(interaction_mdel)   # bmi:smokeryes = (1340, 1546)
 
 
